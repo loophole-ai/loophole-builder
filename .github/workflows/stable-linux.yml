@@ -108,11 +108,6 @@ jobs:
           sudo apt-get install -y libnss3 libpango-1.0-0 libudev1 libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxkbfile1 libxrandr2 xdg-utils zlib1g
         if: env.DISABLED != 'yes' && env.SHOULD_BUILD == 'yes'
 
-      - name: Fetch bundled Loophole CLI from npm
-        shell: bash
-        run: ./scripts/bundle-cli.sh ${{ matrix.vscode_arch }}
-        if: env.DISABLED != 'yes' && env.SHOULD_BUILD == 'yes'
-
       - uses: actions-rust-lang/setup-rust-toolchain@v1.16.0
         if: env.DISABLED != 'yes' && env.SHOULD_BUILD == 'yes'
 
@@ -127,6 +122,15 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           npm_config_arch: ${{ matrix.npm_arch }}
         run: ./build/linux/package_bin.sh
+        if: env.DISABLED != 'yes' && env.SHOULD_BUILD == 'yes'
+
+      # The CLI has to go into the PACKAGED app (VSCode-<os>-<arch>/, next to the
+      # checkout), after packaging and before prepare_assets.sh builds the
+      # installer/archive and (macOS) signs it. Putting it in vscode/resources/
+      # before packaging does nothing: gulp only copies an explicit file list.
+      - name: Bundle the Loophole CLI into the packaged app
+        shell: bash
+        run: ./scripts/bundle-cli.sh ${{ matrix.vscode_arch }}
         if: env.DISABLED != 'yes' && env.SHOULD_BUILD == 'yes'
 
       - name: Prepare assets

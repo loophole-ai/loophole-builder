@@ -121,21 +121,6 @@ jobs:
       - name: Pin npm version
         run: npm install -g "npm@<11.2.0"
 
-      - name: Fetch bundled Loophole CLI from npm
-        shell: bash
-        run: ./scripts/bundle-cli.sh x64
-
-      # The IDE must never ship without its engine: without the CLI every chat,
-      # provider, and autocomplete feature reports "not found". Fail loudly here
-      # rather than at the user's first launch.
-      - name: Verify the bundled CLI
-        shell: bash
-        run: |
-          set -euo pipefail
-          bin="vscode/resources/loophole-cli.exe"
-          ls -la "$bin"
-          test -s "$bin"
-          echo "bundled CLI present: $(du -m "$bin" | cut -f1) MB"
       - name: Build
         shell: bash
         env:
@@ -143,23 +128,22 @@ jobs:
           npm_config_arch: x64
         run: ./build/windows/package.sh
 
-      - name: Bundle the Loophole CLI
+      # Goes into the PACKAGED app (VSCode-win32-x64/, next to the checkout), after
+      # packaging and before prepare_assets.sh builds the installer. bundle-cli.sh
+      # also fails if the file is missing or empty.
+      - name: Bundle the Loophole CLI into the packaged app
         shell: bash
-        env:
-          LOOPHOLE_IDE_ROOT: vscode/VSCode-win32-x64
         run: ./scripts/bundle-cli.sh x64
 
-      # The IDE must never ship without its engine: without the CLI every chat,
-      # provider, and autocomplete feature reports "not found". Fail loudly here
-      # rather than at the user's first launch.
       - name: Verify the bundled CLI
         shell: bash
         run: |
           set -euo pipefail
-          bin="vscode/resources/loophole-cli.exe"
+          bin="VSCode-win32-x64/resources/loophole-cli.exe"
           ls -la "$bin"
           test -s "$bin"
           echo "bundled CLI present: $(du -m "$bin" | cut -f1) MB"
+
       - name: Prepare assets
         shell: bash
         env:
