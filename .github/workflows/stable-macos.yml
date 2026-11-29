@@ -111,17 +111,21 @@ jobs:
         run: ./ci_platform.sh
         if: env.DISABLED != 'yes' && env.SHOULD_BUILD == 'yes'
 
-      - name: Fetch bundled Loophole CLI from npm
-        shell: bash
-        run: ./scripts/bundle-cli.sh ${{ matrix.vscode_arch }}
-        if: env.DISABLED != 'yes' && env.SHOULD_BUILD == 'yes'
-
       - name: Build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           npm_config_arch: ${{ matrix.npm_arch }}
           OS_NAME: osx
         run: ./build.sh
+        if: env.DISABLED != 'yes' && env.SHOULD_BUILD == 'yes'
+
+      # The CLI has to go into the PACKAGED app (VSCode-<os>-<arch>/, next to the
+      # checkout), after packaging and before prepare_assets.sh builds the
+      # installer/archive and (macOS) signs it. Putting it in vscode/resources/
+      # before packaging does nothing: gulp only copies an explicit file list.
+      - name: Bundle the Loophole CLI into the packaged app
+        shell: bash
+        run: ./scripts/bundle-cli.sh ${{ matrix.vscode_arch }}
         if: env.DISABLED != 'yes' && env.SHOULD_BUILD == 'yes'
 
       # EILSEQ on APFS: npm log names the file with non-UTF-8 name refused.
