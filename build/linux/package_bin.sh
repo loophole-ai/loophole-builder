@@ -118,6 +118,16 @@ EOF
   echo "${INCLUDES}" > "$HOME/.gyp/include.gypi"
 fi
 
+# Seed the ripgrep cache so npm ci never has to call api.github.com.
+# @vscode/ripgrep's postinstall asks the GitHub API for release info and gets a
+# 403 whenever the shared runner IP is rate limited (this is what kept failing
+# build_linux X64). package_reh.sh already does this; the app build did not.
+# Non-fatal: if seeding fails we fall back to the normal postinstall download.
+ORIG_TMPDIR="${TMPDIR:-}"
+if [[ -f "${LOOPHOLE_BUILDER_ROOT}/build/linux/ripgrep-cache.sh" ]]; then
+  source "${LOOPHOLE_BUILDER_ROOT}/build/linux/ripgrep-cache.sh" || echo "ripgrep cache seeding failed; falling back to the normal download"
+fi
+
 for i in {1..5}; do # try 5 times
   npm ci --prefix build && break
   if [[ $i == 3 ]]; then
@@ -143,6 +153,9 @@ for i in {1..5}; do # try 5 times
   fi
   echo "Npm install failed $i, trying again..."
 done
+
+# Dependencies are installed; go back to the normal temp dir for the rest of the build.
+if [[ -n "${ORIG_TMPDIR}" ]]; then export TMPDIR="${ORIG_TMPDIR}"; else unset TMPDIR; fi
 
 node --experimental-strip-types build/azure-pipelines/distro/mixin-npm.ts
 
