@@ -1,0 +1,14 @@
+diff --git a/build/npm/postinstall.ts b/build/npm/postinstall.ts
+index 68c72b6a..2c7f227c 100644
+--- a/build/npm/postinstall.ts
++++ b/build/npm/postinstall.ts
+@@ -78,6 +78,9 @@ async function npmInstallAsync(dir: string, opts?: child_process.SpawnOptions, n
+ 		run('sudo', [
+ 			'docker', 'run',
+ 			'-e', 'GITHUB_TOKEN',
++			// Loophole: let @vscode/ripgrep find the pre-seeded cache (VSCODE_HOST_MOUNT is mounted at /root/vscode)
++			// so the container never calls api.github.com.
++			'-e', 'TMPDIR=/root/vscode/.build/ripgrep-cache',
+ 			'-v', `${process.env['VSCODE_HOST_MOUNT']}:/root/vscode`,
+ 			'-v', `${process.env['VSCODE_HOST_MOUNT']}/.build/.netrc:/root/.netrc`,
+ 			'-v', `${process.env['VSCODE_NPMRC_PATH']}:/root/.npmrc`,
