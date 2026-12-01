@@ -1,0 +1,33 @@
+diff --git a/build/azure-pipelines/linux/setup-env.sh b/build/azure-pipelines/linux/setup-env.sh
+index f0d5fe6c..3d09793f 100755
+--- a/build/azure-pipelines/linux/setup-env.sh
++++ b/build/azure-pipelines/linux/setup-env.sh
+@@ -25,7 +25,27 @@ fi
+ 
+ if [ "$npm_config_arch" == "x64" ]; then
+   # Download clang based on chromium revision used by vscode
+-  curl -s https://raw.githubusercontent.com/chromium/chromium/142.0.7444.265/tools/clang/scripts/update.py | python - --output-dir=$PWD/.build/CR_Clang --host-os=linux
++  # Loophole: raw.githubusercontent.com answers 429 to shared CI runner IPs, and a
++  # plain `curl -s | python -` then feeds the error page to python. Send the token
++  # when we have one (the limit is then per token, not per IP), fail on HTTP errors
++  # and retry with a growing pause.
++  CURL_AUTH=()
++  if [ -n "${GITHUB_TOKEN:-}" ]; then
++    CURL_AUTH=(-H "Authorization: token ${GITHUB_TOKEN}")
++  fi
++  CLANG_UPDATE_PY="$(mktemp)"
++  for attempt in 1 2 3 4 5 6; do
++    if curl -fsSL "${CURL_AUTH[@]}" -o "$CLANG_UPDATE_PY" https://raw.githubusercontent.com/chromium/chromium/142.0.7444.265/tools/clang/scripts/update.py; then
++      break
++    fi
++    if [ "$attempt" == 6 ]; then
++      echo "Could not download the Chromium clang update script" >&2
++      exit 1
++    fi
++    echo "clang update script download failed (attempt $attempt), retrying in $((attempt * 30))s..." >&2
++    sleep $((attempt * 30))
++  done
++  python "$CLANG_UPDATE_PY" --output-dir=$PWD/.build/CR_Clang --host-os=linux
+ 
+   # Download libcxx headers and objects from upstream electron releases
+   DEBUG=libcxx-fetcher \
